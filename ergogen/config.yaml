@@ -1,0 +1,289 @@
+meta:
+  engine: 4.1.0
+  author: Zhurik
+  version: 0.0.1
+
+units:
+  # Proxy Spacing Variables
+  kx: cx
+  ky: cy
+  # Padding Variables
+  px: kx + 4
+  py: ky + 4
+
+points:
+  zones:
+    matrix:
+      anchor:
+         shift: [70,-150] # Fix KiCad placement
+      columns:
+        outer:
+          rows.mod.skip: true
+          key:
+            column_net: P19
+        pinky:
+          rows.mod.skip: true
+          key:
+            column_net: P18
+        ring:
+          key:
+            stagger: u/4
+            column_net: P15
+          rows.mod.column_net: P19
+        middle:
+          key:
+            stagger: u/8
+            column_net: P14
+          rows.mod.column_net: P18
+        index:
+          key:
+            stagger: -u/8
+            column_net: P16
+          rows.mod.column_net: P15
+        inner:
+          key:
+            stagger: -u/8
+            column_net: P10
+
+      rows:
+        mod:
+          row_net: P9
+        bottom:
+          row_net: P8
+        home:
+          row_net: P7
+        top:
+          row_net: P6
+        num:
+          row_net: P5
+
+    thumb:
+      anchor:
+        shift: [8.8U, -7.9U]
+      columns:
+        layer:
+          key:
+            rotate: -20
+            column_net: P14
+        space:
+          key:
+            shift: [0.2U, -0.3U]
+            rotate: 55
+            column_net: P16
+
+      rows:
+        cluster:
+          row_net: P9
+
+outlines:
+  # Pure key outline.
+  raw:
+    - what: rectangle
+      where: true
+      size: [px, py]
+  # Key outlines with 0.5mm removed to show key overlaps.
+  keys:
+    - what: rectangle
+      where: true
+      size: [kx - 0.5, ky - 0.5]
+  plate_keys:
+    - what: rectangle
+      where: true
+      size: [kx - 4, ky - 3]
+  # PCB board outline.
+  board:
+    - what: polygon
+      operation: stack
+      fillet: 3
+      points:
+        - ref: matrix_outer_num
+          shift: [-0.5px, 0.5py]
+        - ref: matrix_ring_num
+          shift: [-0.5px, 0.5py]
+        - ref: matrix_middle_num
+          shift: [-0.5px, 0.5py]
+        - ref: matrix_middle_num
+          shift: [0.5px, 0.5py]
+        - ref: matrix_inner_num
+          shift: [20 + 0.5px, 0.5py]
+
+        - ref: thumb_space_cluster
+          shift:
+            - 0.5px
+            - 0
+        - ref: thumb_space_cluster
+          shift:
+            - 0.5px
+            - -0.5py
+        - ref: thumb_space_cluster
+          shift:
+            - -0.5px
+            - -0.5py
+
+        - ref: matrix_index_mod
+          shift: [0, -0.5py]
+        - ref: matrix_ring_mod
+          shift: [-0.5px, -0.5py]
+        - ref: matrix_outer_bottom
+          shift: [-0.5px, -0.5py]
+  # Combination preview showing outline and keys.
+  combo:
+    - name: board
+    - operation: subtract
+      name: keys
+
+  combo_plate:
+    - name: board
+    - operation: subtract
+      name: plate_keys
+
+pcbs:
+  plate:
+    template: kicad8
+    outlines:
+      main:
+        outline: combo_plate
+    footprints:
+      holeTopLeft:
+        what: ceoloide/mounting_hole_plated
+        where:
+          ref: matrix_outer_num
+          shift: [0.53kx, -0.57ky]
+
+      holeBotLeft:
+        what: ceoloide/mounting_hole_plated
+        where:
+          ref: matrix_outer_home
+          shift: [0.53kx, -0.57ky]
+
+      holeTopRight:
+        what: ceoloide/mounting_hole_plated
+        where:
+          ref: matrix_index_num
+          shift: [0.53kx, -0.7ky]
+
+      holeBotRight:
+        what: ceoloide/mounting_hole_plated
+        where:
+          ref: matrix_index_home
+          shift: [0.53kx, -0.7ky]
+
+      holeThumb:
+        what: ceoloide/mounting_hole_plated
+        where:
+          ref: thumb_layer_cluster
+          shift: [0.5px, 0.6py]
+
+  volucris:
+    template: kicad8
+    outlines:
+      main:
+        outline: board
+
+    footprints:
+      glp_hotswap:
+        what: ceoloide/switch_gateron_ks27_ks33
+        where: true
+        params:
+          hotswap: true
+          reversible: true
+          include_custom_solder_pads: false
+          solder: false
+          include_socket_silks: true
+          include_socket_fabs: true
+          from: "{{column_net}}"
+          to: "{{colrow}}"
+          switch_3dmodel_filename: ../../3d_models/GLP.stp
+          switch_3dmodel_xyz_offset: [-60, 0, -4]
+          hotswap_3dmodel_filename: ../../3d_models/socket.stp
+          hotswap_3dmodel_xyz_offset: [-113, 17, -7]
+
+      diode:
+        what: ceoloide/diode_tht_sod123
+        where: true
+        params:
+          from: "{{colrow}}"
+          to: "{{row_net}}"
+          reversible: true
+          include_tht: true
+          include_traces_vias: true
+        adjust:
+          shift: [0, 8.5]
+          rotate: 180
+
+      promicro:
+        what: promicro
+        params:
+          orientation: down
+        where:
+          ref: matrix_inner_top
+          shift: [20, 11]
+          rotate: -90
+
+      encoder:
+        what: zhurik/roller_encoder_panasonic_evqwgd001
+        params:
+          reversible: true
+        where:
+          ref: matrix_inner_bottom
+          shift: [22, 0]
+          rotate: 180
+
+      reset:
+        what: ceoloide/reset_switch_tht_top
+        params:
+          from: GND
+          to: RST
+          reversible: true
+        where:
+          ref: matrix_inner_home
+          shift: [29, 9]
+          rotate: 90
+
+      holeTopLeft:
+        what: ceoloide/mounting_hole_plated
+        where:
+          ref: matrix_outer_num
+          shift: [0.53kx, -0.57ky]
+
+      holeBotLeft:
+        what: ceoloide/mounting_hole_plated
+        where:
+          ref: matrix_outer_home
+          shift: [0.53kx, -0.57ky]
+
+      holeTopRight:
+        what: ceoloide/mounting_hole_plated
+        where:
+          ref: matrix_index_num
+          shift: [0.53kx, -0.7ky]
+
+      holeBotRight:
+        what: ceoloide/mounting_hole_plated
+        where:
+          ref: matrix_index_home
+          shift: [0.53kx, -0.7ky]
+
+      holeThumb:
+        what: ceoloide/mounting_hole_plated
+        where:
+          ref: thumb_layer_cluster
+          shift: [0.5px, 0.6py]
+
+      battery:
+        what: ceoloide/battery_connector_jst_ph_2
+        params:
+          reversible: true
+        where:
+          ref: matrix_inner_num
+          shift: [20, -5]
+          rotate: 180
+
+      switch:
+        what: ceoloide/power_switch_smd_side
+        params:
+          reversible: true
+        where:
+          ref: matrix_inner_num
+          shift: [20, 9.5]
+          rotate: 86

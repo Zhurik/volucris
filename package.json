@@ -1,0 +1,12 @@
+{
+  "name": "volucris",
+  "private": true,
+  "description": "Split DIY low profile keyboard",
+  "license": "MIT",
+  "scripts": {
+    "generate": "ergogen ergogen -o output"
+  },
+  "devDependencies": {
+    "ergogen": "4.2.1"
+  }
+}
